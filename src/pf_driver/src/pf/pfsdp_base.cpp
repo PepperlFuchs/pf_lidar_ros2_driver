@@ -69,7 +69,7 @@ const std::map<std::string, std::string> PFSDPBase::get_request(const std::strin
 
 const std::map<std::string, std::string> PFSDPBase::get_request(const std::string& command,
                                                                 const std::vector<std::string>& json_keys,
-                                                                const param_vector_type& query)
+                                                                const param_vector_type& query, bool* refused)
 {
   Json::Value json_resp = http_interface->get(command, query);
 
@@ -96,6 +96,10 @@ const std::map<std::string, std::string> PFSDPBase::get_request(const std::strin
 
   {
     std::cout << "protocol error: " << error_code << " " << error_text << std::endl;
+    if (refused)
+    {
+      *refused = true;
+    }
     return std::map<std::string, std::string>();
   }
 
@@ -288,6 +292,10 @@ void PFSDPBase::get_scanoutput_config(const std::string& handle)
       get_request("get_scanoutput_config",
                   { "start_angle", "packet_type", "watchdogtimeout", "skip_scans", "watchdog", "max_num_points_scan" },
                   { KV("handle", handle) });
+  if (resp.empty())
+  {
+    return;
+  }
   config_->packet_type = resp["packet_type"];
   config_->start_angle = parser_utils::to_long(resp["start_angle"]);
   config_->watchdogtimeout = parser_utils::to_long(resp["watchdogtimeout"]);
@@ -317,8 +325,9 @@ bool PFSDPBase::update_scanoutput_config()
     query.push_back(KV("watchdog", "off"));
   }
 
-  auto resp = get_request("set_scanoutput_config", { "" }, query);
-  return true;
+  bool refused = false;
+  get_request("set_scanoutput_config", { "" }, query, &refused);
+  return !refused;
 }
 
 bool PFSDPBase::start_scanoutput()
@@ -392,9 +401,10 @@ rcl_interfaces::msg::SetParametersResult PFSDPBase::reconfig_callback(const std:
 
   result.successful = reconfig_callback_impl(parameters);
 
-  if (result.successful)
+  if (result.successful && !update_scanoutput_config())
   {
-    update_scanoutput_config();
+    /* The sensor kept its own options: update our ScanConfig from it */
+    get_scanoutput_config(info_->handle);
   }
 
   return result;
