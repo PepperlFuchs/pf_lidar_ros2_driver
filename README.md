@@ -8,7 +8,7 @@ OMDxxx-R2400 Hardware & Firmware >= 1.00
 OMDxxx-R2300 Hardware >= 0.95, Firmware >= 1.00  
 
 **Required platform:**  
-Ubuntu-22.04/ROS-Humble OR Ubuntu-24.04/ROS-Jazzy OR Ubuntu-24.04/ROS-Kilted
+Ubuntu-22.04/ROS-Humble OR Ubuntu-24.04/ROS-Jazzy OR Ubuntu-24.04/ROS-Kilted OR Ubuntu-26.04/ROS-Lyrical
  
 **Clone the repository:**  
 Clone the repository in the `src` folder of your ROS workspace
@@ -18,7 +18,7 @@ git clone https://github.com/PepperlFuchs/pf_lidar_ros2_driver.git
   
 **Install the missing dependencies:**  
 ```
-export ROS_DISTRO=humble OR export ROS_DISTRO=jazzy OR export ROS_DISTRO=kilted
+export ROS_DISTRO=humble OR export ROS_DISTRO=jazzy OR export ROS_DISTRO=kilted OR export ROS_DISTRO=lyrical
 cd <path/to/workspace>
 rosdep update --include-eol-distros
 rosdep install --from-paths src --ignore-src --rosdistro=$ROS_DISTRO -y
