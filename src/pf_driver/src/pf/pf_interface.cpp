@@ -165,16 +165,21 @@ bool PFInterface::init(std::shared_ptr<HandleInfo> info, std::shared_ptr<ScanCon
   /* Update our ScanConfig from sensor (all options) */
   protocol_interface_->get_scanoutput_config(info_->handle);
 
+  const double scan_frequency = multi_layer ? 0.0 : protocol_interface_->get_parameter_float("scan_frequency");
+  {
+    std::lock_guard<std::mutex> lock(scan_diagnostic_mutex_);
+    if (multi_layer)
+    {
+      remove_scan_diagnostic();
+    }
+    else
+    {
+      update_scan_diagnostic(scan_frequency);
+    }
+  }
+
   protocol_interface_->setup_parameters_callback();
   protocol_interface_->set_connection_failure_cb(std::bind(&PFInterface::connection_failure_cb, this));
-  if (multi_layer)
-  {
-    remove_scan_diagnostic();
-  }
-  else
-  {
-    update_scan_diagnostic(protocol_interface_->get_parameter_float("scan_frequency"));
-  }
   change_state(PFState::INIT);
   return true;
 }
@@ -273,6 +278,7 @@ void PFInterface::remove_scan_diagnostic()
 
 void PFInterface::scan_published(const rclcpp::Time& stamp, double scan_frequency)
 {
+  std::lock_guard<std::mutex> lock(scan_diagnostic_mutex_);
   update_scan_diagnostic(scan_frequency);
   if (scan_stamped_)
   {

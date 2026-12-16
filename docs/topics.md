@@ -113,7 +113,8 @@ status_flags details:
 ## Diagnostics
 
 The driver publishes [diagnostic_msgs/DiagnosticArray](https://docs.ros.org/en/jazzy/p/diagnostic_msgs/interfaces/msg/DiagnosticArray.html)
-on `/diagnostics` once per second, with `scanner_ip` as hardware id. The status names start with the node name.
+on `/diagnostics` once per second (parameter `diagnostic_updater.period`), with `scanner_ip` as hardware id. The
+status names start with the node name.
 
 **`<node name>: Device`**
 

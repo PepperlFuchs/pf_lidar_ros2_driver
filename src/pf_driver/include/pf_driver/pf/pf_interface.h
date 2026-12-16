@@ -105,7 +105,7 @@ private:
   std::mutex device_info_mutex_;
   std::vector<std::pair<std::string, std::string>> device_info_;
 
-  // Only touched while connecting and, once connected, by the thread that reads the packets
+  std::mutex scan_diagnostic_mutex_;
   std::unique_ptr<diagnostic_updater::HeaderlessTopicDiagnostic> scan_diagnostic_;
   double scan_rate_ = 0.0;
   bool scan_stamped_ = false;
