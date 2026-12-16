@@ -110,8 +110,26 @@ status_flags details:
 | *Defects*       |                            |                                                                                   |
 | 30              | device_defect              | Accumulative flag – set if device detected an unrecoverable defect                |
 
+## Diagnostics
 
+The driver publishes [diagnostic_msgs/DiagnosticArray](https://docs.ros.org/en/jazzy/p/diagnostic_msgs/interfaces/msg/DiagnosticArray.html)
+on `/diagnostics` once per second, with `scanner_ip` as hardware id. The status names start with the node name.
 
+**`<node name>: Device`**
 
+OK while the scan output runs (state Running), ERROR otherwise; the message is the state of the driver. The values identify the
+device. They are read each time the driver connects to it, and stay empty until the first connection.
 
+| Key               | PFSDP parameter |
+| ----------------- | --------------- |
+| Vendor name       | vendor          |
+| Product name      | product         |
+| Part number       | part            |
+| Serial number     | serial          |
+| Firmware revision | revision_fw     |
+| Hardware revision | revision_hw     |
 
+**`<node name>: <scan topic> topic status`** (R2000, R2300 1-layer and R2400)
+
+The rate of the published scans against the `scan_frequency` of the device, and the age of their timestamps. It is
+added each time the driver connects, with the `scan_frequency` read after `pfsdp_init` was applied.

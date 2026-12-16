@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -10,6 +11,19 @@
 #include "pf_driver/ros/point_cloud_publisher.h"
 #include "pf_driver/communication/udp_transport.h"
 #include "pf_driver/communication/tcp_transport.h"
+
+namespace
+{
+// PFSDP parameter and its diagnostic key
+constexpr std::array<std::pair<const char*, const char*>, 6> DEVICE_INFO = { {
+    { "vendor", "Vendor name" },
+    { "product", "Product name" },
+    { "part", "Part number" },
+    { "serial", "Serial number" },
+    { "revision_fw", "Firmware revision" },
+    { "revision_hw", "Hardware revision" },
+} };
+}  // namespace
 
 PFInterface::PFInterface(std::shared_ptr<rclcpp::Node> node) : node_(node), state_(PFState::UNINIT)
 {
@@ -27,6 +41,13 @@ bool PFInterface::init(std::shared_ptr<HandleInfo> info, std::shared_ptr<ScanCon
 
   topic_ = topic;
   frame_id_ = frame_id;
+
+  if (!diagnostic_updater_)
+  {
+    diagnostic_updater_ = std::make_unique<diagnostic_updater::Updater>(node_);
+    diagnostic_updater_->setHardwareID(info_->hostname);
+    diagnostic_updater_->add("Device", this, &PFInterface::device_diagnostics);
+  }
 
   has_iq_parameters_ = false;
 
@@ -53,6 +74,8 @@ bool PFInterface::init(std::shared_ptr<HandleInfo> info, std::shared_ptr<ScanCon
     return false;
   }
 
+  read_device_info();
+
   // update global config_
   protocol_interface_->get_scan_parameters();
 
@@ -65,8 +88,14 @@ bool PFInterface::init(std::shared_ptr<HandleInfo> info, std::shared_ptr<ScanCon
   else
   {
     params_->scan_time_factor = 1;
-    reader_ = std::shared_ptr<PFPacketReader>(
-        new LaserscanPublisher(node_, config_, params_, topic.c_str(), frame_id.c_str()));
+    auto publisher = std::make_shared<LaserscanPublisher>(node_, config_, params_, topic, frame_id);
+    publisher->set_scan_callback([this](const rclcpp::Time& stamp) {
+      if (scan_diagnostic_)
+      {
+        scan_diagnostic_->tick(stamp);
+      }
+    });
+    reader_ = publisher;
   }
 
   if (std::find(opi.commands.begin(), opi.commands.end(), "list_iq_parameters") != opi.commands.end())
@@ -141,6 +170,7 @@ bool PFInterface::init(std::shared_ptr<HandleInfo> info, std::shared_ptr<ScanCon
 
   protocol_interface_->setup_parameters_callback();
   protocol_interface_->set_connection_failure_cb(std::bind(&PFInterface::connection_failure_cb, this));
+  reset_scan_diagnostic();
   change_state(PFState::INIT);
   return true;
 }
@@ -151,18 +181,72 @@ void PFInterface::change_state(PFState state)
     return;
   state_ = state;  // Can use this function later
                    // to check state transitions
-  std::string text;
-  if (state_ == PFState::UNINIT)
-    text = "Uninitialized";
-  if (state_ == PFState::INIT)
-    text = "Initialized";
-  if (state_ == PFState::RUNNING)
-    text = "Running";
-  if (state_ == PFState::SHUTDOWN)
-    text = "Shutdown";
-  if (state_ == PFState::ERROR)
-    text = "Error";
-  RCLCPP_INFO(node_->get_logger(), "Device state changed to %s", text.c_str());
+  RCLCPP_INFO(node_->get_logger(), "Device state changed to %s", state_name(state).c_str());
+}
+
+std::string PFInterface::state_name(PFState state)
+{
+  switch (state)
+  {
+    case PFState::UNINIT:
+      return "Uninitialized";
+    case PFState::INIT:
+      return "Initialized";
+    case PFState::RUNNING:
+      return "Running";
+    case PFState::SHUTDOWN:
+      return "Shutdown";
+    case PFState::ERROR:
+      return "Error";
+  }
+  return "";
+}
+
+void PFInterface::read_device_info()
+{
+  auto response = protocol_interface_->get_parameter(DEVICE_INFO[0].first, DEVICE_INFO[1].first, DEVICE_INFO[2].first,
+                                                     DEVICE_INFO[3].first, DEVICE_INFO[4].first, DEVICE_INFO[5].first);
+  std::vector<std::pair<std::string, std::string>> device_info;
+  for (const auto& [parameter, key] : DEVICE_INFO)
+  {
+    device_info.emplace_back(key, response[parameter]);
+  }
+  std::lock_guard<std::mutex> lock(device_info_mutex_);
+  device_info_ = std::move(device_info);
+}
+
+void PFInterface::reset_scan_diagnostic()
+{
+  const std::string topic = node_->get_node_topics_interface()->resolve_topic_name(topic_);
+  if (scan_diagnostic_)
+  {
+    diagnostic_updater_->removeByName(topic + " topic status");
+    scan_diagnostic_.reset();
+  }
+  // Only a LaserScan publisher reports its scans
+  if (params_->scan_time_factor > 1)
+  {
+    return;
+  }
+  scan_frequency_ = protocol_interface_->get_parameter_float("scan_frequency");
+  scan_diagnostic_ = std::make_unique<diagnostic_updater::TopicDiagnostic>(
+      topic, *diagnostic_updater_, diagnostic_updater::FrequencyStatusParam(&scan_frequency_, &scan_frequency_),
+      diagnostic_updater::TimeStampStatusParam());
+}
+
+void PFInterface::device_diagnostics(diagnostic_updater::DiagnosticStatusWrapper& status)
+{
+  {
+    std::lock_guard<std::mutex> lock(device_info_mutex_);
+    for (const auto& [key, value] : device_info_)
+    {
+      status.add(key, value);
+    }
+  }
+  const PFState state = state_;
+  status.summary(state == PFState::RUNNING ? diagnostic_msgs::msg::DiagnosticStatus::OK :
+                                             diagnostic_msgs::msg::DiagnosticStatus::ERROR,
+                 state_name(state));
 }
 
 bool PFInterface::can_change_state(PFState state)

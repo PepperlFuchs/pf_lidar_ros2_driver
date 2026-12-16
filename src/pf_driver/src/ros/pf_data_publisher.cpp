@@ -54,6 +54,11 @@ bool PFDataPublisher::stop()
   return true;
 }
 
+void PFDataPublisher::set_scan_callback(std::function<void(const rclcpp::Time&)> callback)
+{
+  scan_callback_ = std::move(callback);
+}
+
 /** Update statistics for timesync based on packet reception time,
  *  given a packet with sensor time and packet reception time. The
  *  time_increment (sample period) must be known and passed in msg.
@@ -260,6 +265,10 @@ void PFDataPublisher::to_msg_queue(T& packet, uint16_t layer_idx, int layer_incl
 
   if (count_points_current_scan_ == packet.header.num_points_scan)
   {
+    if (scan_callback_)
+    {
+      scan_callback_(msg_->header.stamp);
+    }
     handle_scan(msg_, layer_idx, layer_inclination, params_->apply_correction);
   }
 }

@@ -67,6 +67,7 @@ turn. This is not strictly from bottom to top:
 
 **ROS-Topics:**  
 The R2000, R2300 and R2400 devices each publish two topics. See the topics documentation [topics.md](./docs/topics.md) for more details.
+The driver also publishes its state on `/diagnostics`, see [diagnostics](./docs/topics.md#diagnostics).
 
 **ROS-Services:**  
 The ROS driver offers several ROS services which can be used to communicate with the sensor. Especially

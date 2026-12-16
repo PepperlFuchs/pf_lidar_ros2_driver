@@ -1,9 +1,15 @@
 #pragma once
 
+#include <atomic>
 #include <string>
 #include <memory>
 #include <future>
+#include <mutex>
+#include <utility>
+#include <vector>
 
+#include <diagnostic_updater/diagnostic_updater.hpp>
+#include <diagnostic_updater/publisher.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include "pf_driver/pf/pf_parser.h"
@@ -93,7 +99,13 @@ private:
     SHUTDOWN,
     ERROR
   };
-  PFState state_;
+  std::atomic<PFState> state_;
+
+  std::unique_ptr<diagnostic_updater::Updater> diagnostic_updater_;
+  std::mutex device_info_mutex_;
+  std::vector<std::pair<std::string, std::string>> device_info_;
+  double scan_frequency_ = 0.0;
+  std::unique_ptr<diagnostic_updater::TopicDiagnostic> scan_diagnostic_;
 
   bool has_iq_parameters_;
 
@@ -101,6 +113,11 @@ private:
 
   void change_state(PFState state);
   bool can_change_state(PFState state);
+  static std::string state_name(PFState state);
+
+  void read_device_info();
+  void reset_scan_diagnostic();
+  void device_diagnostics(diagnostic_updater::DiagnosticStatusWrapper& status);
 
   void start_watchdog_timer(float duration);
   void feed_watchdog();  // timer based

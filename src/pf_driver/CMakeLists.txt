@@ -5,6 +5,7 @@ set(CMAKE_POLICY_DEFAULT_CMP0144 OLD)
 
 find_package(ament_cmake REQUIRED)
 find_package(ament_index_cpp REQUIRED)
+find_package(diagnostic_updater REQUIRED)
 find_package(pf_interfaces)
 find_package(laser_geometry REQUIRED)
 find_package(pcl_conversions REQUIRED)
@@ -62,6 +63,7 @@ target_include_directories(ros_main PRIVATE
 target_link_libraries(ros_main
   ament_index_cpp::ament_index_cpp
   curlpp
+  diagnostic_updater::diagnostic_updater
   curl
   jsoncpp
   yaml-cpp
