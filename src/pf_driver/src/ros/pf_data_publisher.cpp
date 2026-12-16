@@ -54,7 +54,7 @@ bool PFDataPublisher::stop()
   return true;
 }
 
-void PFDataPublisher::set_scan_callback(std::function<void(const rclcpp::Time&)> callback)
+void PFDataPublisher::set_scan_callback(ScanCallback callback)
 {
   scan_callback_ = std::move(callback);
 }
@@ -267,7 +267,7 @@ void PFDataPublisher::to_msg_queue(T& packet, uint16_t layer_idx, int layer_incl
   {
     if (scan_callback_)
     {
-      scan_callback_(msg_->header.stamp);
+      scan_callback_(msg_->header.stamp, packet.header.scan_frequency / 1000.0);
     }
     handle_scan(msg_, layer_idx, layer_inclination, params_->apply_correction);
   }

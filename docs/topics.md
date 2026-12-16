@@ -117,8 +117,8 @@ on `/diagnostics` once per second, with `scanner_ip` as hardware id. The status 
 
 **`<node name>: Device`**
 
-OK while the scan output runs (state Running), ERROR otherwise; the message is the state of the driver. The values identify the
-device. They are read each time the driver connects to it, and stay empty until the first connection.
+OK while the scan output runs (state Running), ERROR otherwise; the message is the state of the driver. The values
+identify the device. They are read each time the driver connects to it, and stay empty until the first connection.
 
 | Key               | PFSDP parameter |
 | ----------------- | --------------- |
@@ -131,5 +131,6 @@ device. They are read each time the driver connects to it, and stay empty until 
 
 **`<node name>: <scan topic> topic status`** (R2000, R2300 1-layer and R2400)
 
-The rate of the published scans against the `scan_frequency` of the device, and the age of their timestamps. It is
-added each time the driver connects, with the `scan_frequency` read after `pfsdp_init` was applied.
+The rate of the published scans against the expected rate, which is the `scan_frequency` of the device divided by
+`skip_scans` + 1. It follows changes of both while the driver runs. The status also checks the age of the scan
+timestamps, except with `timesync_method` set to `off`: those timestamps are in sensor time.

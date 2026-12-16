@@ -4,6 +4,7 @@
 #include <functional>
 #include <mutex>
 
+#include <rclcpp/time.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 
 #include "pf_driver/pf/pf_packet_reader.h"
@@ -24,8 +25,10 @@ public:
 
   virtual bool stop();
 
-  // Called with the stamp of every complete scan, from the thread that reads the packets
-  void set_scan_callback(std::function<void(const rclcpp::Time&)> callback);
+  // Called for every complete scan with its stamp and the scan frequency [Hz] of its packets, from the thread that
+  // reads the packets
+  using ScanCallback = std::function<void(const rclcpp::Time& stamp, double scan_frequency)>;
+  void set_scan_callback(ScanCallback callback);
 
 protected:
   std::string frame_id_;
@@ -39,7 +42,7 @@ protected:
 
   std::shared_ptr<ScanConfig> config_ = nullptr;
   std::shared_ptr<ScanParameters> params_ = nullptr;
-  std::function<void(const rclcpp::Time&)> scan_callback_;
+  ScanCallback scan_callback_;
 
   bool check_status(uint32_t status_flags);
 

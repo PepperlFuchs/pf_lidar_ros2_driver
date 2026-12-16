@@ -104,8 +104,11 @@ private:
   std::unique_ptr<diagnostic_updater::Updater> diagnostic_updater_;
   std::mutex device_info_mutex_;
   std::vector<std::pair<std::string, std::string>> device_info_;
-  double scan_frequency_ = 0.0;
-  std::unique_ptr<diagnostic_updater::TopicDiagnostic> scan_diagnostic_;
+
+  // Only touched while connecting and, once connected, by the thread that reads the packets
+  std::unique_ptr<diagnostic_updater::HeaderlessTopicDiagnostic> scan_diagnostic_;
+  double scan_rate_ = 0.0;
+  bool scan_stamped_ = false;
 
   bool has_iq_parameters_;
 
@@ -116,8 +119,10 @@ private:
   static std::string state_name(PFState state);
 
   void read_device_info();
-  void reset_scan_diagnostic();
   void device_diagnostics(diagnostic_updater::DiagnosticStatusWrapper& status);
+  void update_scan_diagnostic(double scan_frequency);
+  void remove_scan_diagnostic();
+  void scan_published(const rclcpp::Time& stamp, double scan_frequency);
 
   void start_watchdog_timer(float duration);
   void feed_watchdog();  // timer based
