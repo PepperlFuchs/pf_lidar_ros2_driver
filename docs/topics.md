@@ -119,7 +119,8 @@ status names start with the node name.
 **`<node name>: Device`**
 
 OK while the scan output runs (state Running), ERROR otherwise; the message is the state of the driver. The values
-identify the device. They are read each time the driver connects to it, and stay empty until the first connection.
+identify the device. They are read each time the driver connects to it; the status has no values before the first
+connection.
 
 | Key               | PFSDP parameter |
 | ----------------- | --------------- |
