@@ -43,9 +43,10 @@ private:
   const std::map<std::string, std::string> get_request(const std::string& command,
                                                        const std::vector<std::string>& json_keys,
                                                        const std::initializer_list<param_type>& query);
+  // refused: set when the device answers with a PFSDP error
   const std::map<std::string, std::string>
   get_request(const std::string& command, const std::vector<std::string>& json_keys = std::vector<std::string>(),
-              const param_vector_type& query = param_vector_type());
+              const param_vector_type& query = param_vector_type(), bool* refused = nullptr);
 
   bool get_request_bool(const std::string& command,
                         const std::vector<std::string>& json_keys = std::vector<std::string>(),
