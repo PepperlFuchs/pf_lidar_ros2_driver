@@ -1,3 +1,4 @@
+#include <chrono>
 #include <iostream>
 
 #include <rclcpp/logging.hpp>
@@ -13,7 +14,7 @@ TCPTransport::TCPTransport(std::string address) : Transport(address, transport_t
 {
   io_service_ = std::make_shared<boost::asio::io_context>();
   socket_ = std::make_unique<tcp::socket>(*io_service_);
-  timer_ = std::make_shared<boost::asio::deadline_timer>(*io_service_.get());
+  timer_ = std::make_shared<boost::asio::steady_timer>(*io_service_.get());
 }
 
 TCPTransport::~TCPTransport()
@@ -70,7 +71,7 @@ bool TCPTransport::read(boost::array<uint8_t, 4096>& buf, size_t& len)
 
 bool TCPTransport::readWithTimeout(boost::array<uint8_t, 4096>& buf, size_t& len, const uint32_t expiry_time)
 {
-  timer_->expires_from_now(boost::posix_time::seconds(expiry_time));
+  timer_->expires_after(std::chrono::seconds(expiry_time));
   timer_->async_wait([this, &expiry_time](const boost::system::error_code& error) {
     timer_result_.reset(error);
     if (error.message() == "Success")

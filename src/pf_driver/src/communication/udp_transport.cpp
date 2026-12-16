@@ -1,3 +1,4 @@
+#include <chrono>
 #include <iostream>
 
 #include <rclcpp/logging.hpp>
@@ -15,7 +16,7 @@ UDPTransport::UDPTransport(std::string address, int port) : Transport(address, t
   udp::endpoint local_endpoint = udp::endpoint(boost::asio::ip::make_address_v4("0.0.0.0"), port);
 
   socket_ = std::make_unique<udp::socket>(*io_service_, local_endpoint);
-  timer_ = std::make_shared<boost::asio::deadline_timer>(*io_service_.get());
+  timer_ = std::make_shared<boost::asio::steady_timer>(*io_service_.get());
 }
 
 UDPTransport::~UDPTransport()
@@ -55,7 +56,7 @@ bool UDPTransport::read(boost::array<uint8_t, 4096>& buf, size_t& len)
 // https://stackoverflow.com/questions/13126776/asioread-with-timeout
 bool UDPTransport::readWithTimeout(boost::array<uint8_t, 4096>& buf, size_t& len, const uint32_t expiry_time)
 {
-  timer_->expires_from_now(boost::posix_time::seconds(expiry_time));
+  timer_->expires_after(std::chrono::seconds(expiry_time));
   timer_->async_wait([this, &expiry_time](const boost::system::error_code& error) {
     timer_result_.reset(error);
     if (error.message() == "Success")
