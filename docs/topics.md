@@ -110,8 +110,29 @@ status_flags details:
 | *Defects*       |                            |                                                                                   |
 | 30              | device_defect              | Accumulative flag – set if device detected an unrecoverable defect                |
 
+## Diagnostics
 
+The driver publishes [diagnostic_msgs/DiagnosticArray](https://docs.ros.org/en/jazzy/p/diagnostic_msgs/interfaces/msg/DiagnosticArray.html)
+on `/diagnostics` once per second (parameter `diagnostic_updater.period`), with `scanner_ip` as hardware id. The
+status names start with the node name.
 
+**`<node name>: Device`**
 
+OK while the scan output runs (state Running), ERROR otherwise; the message is the state of the driver. The values
+identify the device. They are read each time the driver connects to it; the status has no values before the first
+connection.
 
+| Key               | PFSDP parameter |
+| ----------------- | --------------- |
+| Vendor name       | vendor          |
+| Product name      | product         |
+| Part number       | part            |
+| Serial number     | serial          |
+| Firmware revision | revision_fw     |
+| Hardware revision | revision_hw     |
 
+**`<node name>: <scan topic> topic status`** (R2000, R2300 1-layer and R2400)
+
+The rate of the published scans against the expected rate, which is the `scan_frequency` of the device divided by
+`skip_scans` + 1. It follows changes of both while the driver runs. The status also checks the age of the scan
+timestamps, except with `timesync_method` set to `off`: those timestamps are in sensor time.

@@ -16,6 +16,7 @@
   <exec_depend>libpcl-all</exec_depend>
   <exec_depend>pf_description</exec_depend>
   <depend>curlpp-dev</depend>
+  <depend>diagnostic_updater</depend>
   <depend>laser_geometry</depend>
   <depend>pcl_conversions</depend>
   <depend>pf_interfaces</depend>
